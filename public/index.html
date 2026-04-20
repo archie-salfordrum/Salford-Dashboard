@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salford Distillery — Acquisition Command Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --dark: #111111;
+    --card: #161616;
+    --border: #242424;
+    --muted: #2a2a2a;
+    --text: #e8e2d9;
+    --dim: #6b6560;
+    --amber: #c8873a;
+    --amber-bright: #e8a04a;
+    --amber-dim: #7a4f1e;
+    --green: #3a8c5c;
+    --green-bright: #4aad72;
+    --red: #8c3a3a;
+    --red-bright: #c04444;
+    --google-blue: #4a8fc8;
+    --meta-blue: #3a6ea8;
+    --shopify-green: #3a8c5c;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .logo-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    color: var(--amber);
+  }
+
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .period-selector {
+    display: flex;
+    gap: 2px;
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px;
+  }
+
+  .period-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    background: none;
+    border: none;
+    color: var(--dim);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .period-btn.active {
+    background: var(--amber);
+    color: var(--black);
+    font-weight: 500;
+  }
+
+  .period-btn:hover:not(.active) { color: var(--text); background: var(--muted); }
+
+  .refresh-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 7px 14px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .refresh-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .last-updated {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 0.05em;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green-bright);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  .status-dot.loading { background: var(--amber); animation: spin-pulse 1s infinite; }
+  .status-dot.error { background: var(--red-bright); animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* MAIN LAYOUT */
+  .main { padding: 28px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* CHANNEL HEADER STRIPS */
+  .channel-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 0 14px;
+  }
+  .channel-label {
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    color: var(--dim);
+  }
+  .channel-strip::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .channel-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* BLENDED ROW — top KPIs */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--amber-dim); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--amber);
+    opacity: 0.6;
+  }
+  .kpi-card.google::before { background: var(--google-blue); }
+  .kpi-card.meta::before { background: var(--meta-blue); }
+  .kpi-card.shopify::before { background: var(--shopify-green); }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 32px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    line-height: 1;
+  }
+  .kpi-value.good { color: var(--green-bright); }
+  .kpi-value.warn { color: var(--amber-bright); }
+  .kpi-value.bad { color: var(--red-bright); }
+
+  .kpi-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+
+  /* CAMPAIGN TABLES */
+  .tables-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 1100px) { .tables-row { grid-template-columns: 1fr; } }
+
+  .table-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--text);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+  }
+  .badge.google { background: rgba(74,143,200,0.15); color: var(--google-blue); border: 1px solid rgba(74,143,200,0.3); }
+  .badge.meta { background: rgba(58,110,168,0.15); color: #6a9ed8; border: 1px solid rgba(58,110,168,0.3); }
+  .badge.shopify { background: rgba(58,140,92,0.15); color: var(--green-bright); border: 1px solid rgba(58,140,92,0.3); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+    text-align: right;
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(36,36,36,0.6);
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(200,135,58,0.04); }
+
+  td {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text);
+    text-align: right;
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+  td:first-child {
+    text-align: left;
+    color: var(--text);
+    font-size: 11px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .roas-good { color: var(--green-bright); }
+  .roas-mid { color: var(--amber-bright); }
+  .roas-bad { color: var(--red-bright); }
+
+  /* MINI CHART */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .chart-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  canvas { width: 100% !important; }
+
+  /* LOADING / ERROR STATES */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--black);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    gap: 16px;
+    transition: opacity 0.4s;
+  }
+  .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .loading-logo {
+    font-family: var(--font-display);
+    font-size: 48px;
+    letter-spacing: 0.15em;
+    color: var(--amber);
+  }
+  .loading-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .loading-bar {
+    width: 200px;
+    height: 2px;
+    background: var(--muted);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .loading-bar-inner {
+    height: 100%;
+    background: var(--amber);
+    animation: load 1.5s ease-in-out infinite;
+    border-radius: 1px;
+  }
+  @keyframes load {
+    0% { width: 0%; margin-left: 0; }
+    50% { width: 60%; margin-left: 20%; }
+    100% { width: 0%; margin-left: 100%; }
+  }
+
+  .error-card {
+    background: rgba(140,58,58,0.1);
+    border: 1px solid rgba(140,58,58,0.3);
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--red-bright);
+    letter-spacing: 0.05em;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 3px;
+    height: 28px;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  /* REVENUE CHART */
+  .sparkline-row {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 60px;
+  }
+  .bar {
+    flex: 1;
+    background: var(--amber-dim);
+    border-radius: 2px 2px 0 0;
+    transition: background 0.2s;
+    cursor: default;
+    position: relative;
+  }
+  .bar:hover { background: var(--amber); }
+  .bar-tooltip {
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--dark);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 10;
+  }
+  .bar:hover .bar-tooltip { opacity: 1; }
+
+  .sparkline-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--dim);
+  }
+
+  /* BLENDED SUMMARY ROW */
+  .blended-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--amber-dim);
+    border-radius: 6px;
+    position: relative;
+  }
+  .blended-row::before {
+    content: 'BLENDED PERFORMANCE';
+    position: absolute;
+    top: -9px;
+    left: 16px;
+    background: var(--card);
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--amber);
+  }
+
+  .blended-kpi { text-align: center; }
+  .blended-kpi-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .blended-kpi-value {
+    font-family: var(--font-display);
+    font-size: 26px;
+    color: var(--text);
+  }
+  .blended-kpi-value.good { color: var(--green-bright); }
+  .blended-kpi-value.warn { color: var(--amber-bright); }
+
+  @media (max-width: 768px) {
+    .main { padding: 16px; }
+    .header { padding: 0 16px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .blended-row { grid-template-columns: repeat(3, 1fr); }
+    .tables-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">SALFORD</div>
+  <div class="loading-text">Loading acquisition data</div>
+  <div class="loading-bar"><div class="loading-bar-inner"></div></div>
+</div>
+
+<header class="header">
+  <div class="logo">
+    <span class="logo-name">SALFORD DISTILLERY</span>
+    <span class="logo-sub">Acquisition Command Centre</span>
+  </div>
+  <div class="header-right">
+    <div class="period-selector">
+      <button class="period-btn" data-days="7">7D</button>
+      <button class="period-btn active" data-days="30">30D</button>
+      <button class="period-btn" data-days="90">90D</button>
+    </div>
+    <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+    <div class="last-updated">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="lastUpdated">—</span>
+    </div>
+  </div>
+</header>
+
+<main class="main" id="mainContent" style="display:none">
+
+  <!-- BLENDED -->
+  <div class="blended-row" id="blendedRow">
+    <div class="blended-kpi"><div class="blended-kpi-label">Total Spend</div><div class="blended-kpi-value" id="b-spend">—</div></div>
+    <div class="blended-kpi"><div class="blended-kpi-label">Total Revenue</div><div class="blended-kpi-value" id="b-revenue">—</div></div>
+    <div class="blended-kpi"><div class="blended-kpi-label">Blended ROAS</div><div class="blended-kpi-value" id="b-roas">—</div></div>
+    <div class="blended-kpi"><div class="blended-kpi-label">Total Conversions</div><div class="blended-kpi-value" id="b-convs">—</div></div>
+    <div class="blended-kpi"><div class="blended-kpi-label">Blended CPA</div><div class="blended-kpi-value" id="b-cpa">—</div></div>
+  </div>
+
+  <!-- SHOPIFY STRIP -->
+  <div class="channel-strip">
+    <div class="channel-dot" style="background:var(--shopify-green)"></div>
+    <span class="channel-label">Shopify Store</span>
+  </div>
+  <div class="kpi-row" id="shopifyKpis">
+    <div class="kpi-card shopify"><div class="kpi-label">Revenue</div><div class="kpi-value" id="s-revenue">—</div></div>
+    <div class="kpi-card shopify"><div class="kpi-label">Orders</div><div class="kpi-value" id="s-orders">—</div></div>
+    <div class="kpi-card shopify"><div class="kpi-label">Avg. Order Value</div><div class="kpi-value" id="s-aov">—</div></div>
+    <div class="kpi-card shopify"><div class="kpi-label">New Customers</div><div class="kpi-value" id="s-new">—</div></div>
+    <div class="kpi-card shopify"><div class="kpi-label">Returning Customers</div><div class="kpi-value" id="s-returning">—</div></div>
+    <div class="kpi-card shopify"><div class="kpi-label">Return Rate</div><div class="kpi-value" id="s-rate">—</div></div>
+  </div>
+
+  <!-- REVENUE CHART -->
+  <div class="chart-card">
+    <div class="chart-title">Daily Revenue — Last 14 Days</div>
+    <div class="sparkline-row" id="sparkline"></div>
+    <div class="sparkline-labels" id="sparklineLabels"></div>
+  </div>
+
+  <!-- GOOGLE STRIP -->
+  <div class="channel-strip">
+    <div class="channel-dot" style="background:var(--google-blue)"></div>
+    <span class="channel-label">Google Ads</span>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card google"><div class="kpi-label">Spend</div><div class="kpi-value" id="g-spend">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Revenue</div><div class="kpi-value" id="g-revenue">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">ROAS</div><div class="kpi-value" id="g-roas">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Conversions</div><div class="kpi-value" id="g-convs">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">CPA</div><div class="kpi-value" id="g-cpa">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">CTR</div><div class="kpi-value" id="g-ctr">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">CPC</div><div class="kpi-value" id="g-cpc">—</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Impressions</div><div class="kpi-value" id="g-imps">—</div></div>
+  </div>
+
+  <!-- META STRIP -->
+  <div class="channel-strip">
+    <div class="channel-dot" style="background:var(--meta-blue)"></div>
+    <span class="channel-label">Meta Ads</span>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card meta"><div class="kpi-label">Spend</div><div class="kpi-value" id="m-spend">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Revenue</div><div class="kpi-value" id="m-revenue">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">ROAS</div><div class="kpi-value" id="m-roas">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Conversions</div><div class="kpi-value" id="m-convs">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">CPA</div><div class="kpi-value" id="m-cpa">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">CTR</div><div class="kpi-value" id="m-ctr">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">CPC</div><div class="kpi-value" id="m-cpc">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Avg. Frequency</div><div class="kpi-value" id="m-freq">—</div></div>
+  </div>
+
+  <!-- CAMPAIGN TABLES -->
+  <div class="tables-row">
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><span class="badge google">GOOGLE</span> Campaign Breakdown</div>
+      </div>
+      <div id="googleTable"></div>
+    </div>
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title"><span class="badge meta">META</span> Campaign Breakdown</div>
+      </div>
+      <div id="metaTable"></div>
+    </div>
+  </div>
+
+  <!-- ERROR AREA -->
+  <div id="errorArea"></div>
+
+</main>
+
+<script>
+let currentDays = 30;
+
+const fmt = {
+  currency: v => `£${Number(v).toLocaleString('en-GB', {minimumFractionDigits: 0, maximumFractionDigits: 0})}`,
+  num: v => Number(v).toLocaleString('en-GB'),
+  pct: v => `${v}%`,
+  roas: v => `${Number(v).toFixed(2)}x`,
+  x2: v => `${Number(v).toFixed(2)}`
+};
+
+function roasClass(v) {
+  const n = parseFloat(v);
+  if (n >= 3) return 'roas-good';
+  if (n >= 1.5) return 'roas-mid';
+  return 'roas-bad';
+}
+
+function set(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function renderCampaignTable(containerId, campaigns) {
+  const container = document.getElementById(containerId);
+  if (!campaigns || !campaigns.length) {
+    container.innerHTML = '<div style="padding:20px;font-family:var(--font-mono);font-size:11px;color:var(--dim);text-align:center;">No campaign data</div>';
+    return;
+  }
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Campaign</th>
+          <th>Spend</th>
+          <th>Revenue</th>
+          <th>ROAS</th>
+          <th>Conv.</th>
+          <th>CPA</th>
+          <th>CTR%</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${campaigns.slice(0, 8).map(c => `
+          <tr>
+            <td>${c.name}</td>
+            <td>${fmt.currency(c.spend)}</td>
+            <td>${fmt.currency(c.revenue)}</td>
+            <td class="${roasClass(c.roas)}">${fmt.roas(c.roas)}</td>
+            <td>${fmt.num(Math.round(c.conversions))}</td>
+            <td>${fmt.currency(c.cpa)}</td>
+            <td>${c.ctr}%</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderSparkline(data) {
+  const max = Math.max(...data.map(d => d.revenue), 1);
+  const sparkline = document.getElementById('sparkline');
+  const labels = document.getElementById('sparklineLabels');
+
+  sparkline.innerHTML = data.map(d => {
+    const pct = (d.revenue / max) * 100;
+    const date = new Date(d.date);
+    const label = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return `<div class="bar" style="height:${Math.max(pct, 3)}%">
+      <div class="bar-tooltip">${label}<br>${fmt.currency(d.revenue)}</div>
+    </div>`;
+  }).join('');
+
+  const first = new Date(data[0].date);
+  const last = new Date(data[data.length - 1].date);
+  labels.innerHTML = `
+    <span>${first.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+    <span>${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+  `;
+}
+
+async function loadData() {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot loading';
+  document.getElementById('lastUpdated').textContent = 'Fetching...';
+
+  try {
+    const res = await fetch(`/api/dashboard?days=${currentDays}`);
+    const d = await res.json();
+
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    document.getElementById('mainContent').style.display = 'block';
+
+    const errors = [];
+
+    // ── SHOPIFY ──
+    if (d.shopify && !d.shopify.error) {
+      const s = d.shopify;
+      set('s-revenue', fmt.currency(s.totalRevenue));
+      set('s-orders', fmt.num(s.totalOrders));
+      set('s-aov', fmt.currency(s.aov));
+      set('s-new', fmt.num(s.newCustomers));
+      set('s-returning', fmt.num(s.returningCustomers));
+      set('s-rate', fmt.pct(s.returningRate));
+      if (s.revenueByDay) renderSparkline(s.revenueByDay);
+    } else {
+      errors.push(`Shopify: ${d.shopify?.error || 'Unknown error'}`);
+    }
+
+    // ── GOOGLE ──
+    if (d.google && !d.google.error) {
+      const g = d.google.totals;
+      set('g-spend', fmt.currency(g.spend));
+      set('g-revenue', fmt.currency(g.revenue));
+      set('g-roas', fmt.roas(g.roas));
+      set('g-convs', fmt.num(Math.round(g.conversions)));
+      set('g-cpa', fmt.currency(g.cpa));
+      set('g-ctr', fmt.pct(g.ctr));
+      set('g-cpc', fmt.currency(g.cpc));
+      set('g-imps', fmt.num(g.impressions));
+      renderCampaignTable('googleTable', d.google.campaigns);
+    } else {
+      errors.push(`Google Ads: ${d.google?.error || 'Unknown error'}`);
+    }
+
+    // ── META ──
+    if (d.meta && !d.meta.error) {
+      const m = d.meta.totals;
+      set('m-spend', fmt.currency(m.spend));
+      set('m-revenue', fmt.currency(m.revenue));
+      set('m-roas', fmt.roas(m.roas));
+      set('m-convs', fmt.num(Math.round(m.conversions)));
+      set('m-cpa', fmt.currency(m.cpa));
+      set('m-ctr', fmt.pct(m.ctr));
+      set('m-cpc', fmt.currency(m.cpc));
+      const avgFreq = d.meta.campaigns.length > 0
+        ? (d.meta.campaigns.reduce((s,c) => s + parseFloat(c.frequency||0), 0) / d.meta.campaigns.length).toFixed(2)
+        : '—';
+      set('m-freq', avgFreq);
+      renderCampaignTable('metaTable', d.meta.campaigns);
+    } else {
+      errors.push(`Meta Ads: ${d.meta?.error || 'Unknown error'}`);
+    }
+
+    // ── BLENDED ──
+    const gSpend = d.google?.totals?.spend || 0;
+    const mSpend = d.meta?.totals?.spend || 0;
+    const gRev = d.google?.totals?.revenue || 0;
+    const mRev = d.meta?.totals?.revenue || 0;
+    const gConvs = d.google?.totals?.conversions || 0;
+    const mConvs = d.meta?.totals?.conversions || 0;
+    const totalSpend = gSpend + mSpend;
+    const totalAdRev = gRev + mRev;
+    const totalConvs = gConvs + mConvs;
+    const blendedRoas = totalSpend > 0 ? (totalAdRev / totalSpend) : 0;
+    const blendedCpa = totalConvs > 0 ? (totalSpend / totalConvs) : 0;
+
+    set('b-spend', fmt.currency(totalSpend));
+    set('b-revenue', fmt.currency(totalAdRev));
+    const roasEl = document.getElementById('b-roas');
+    if (roasEl) {
+      roasEl.textContent = fmt.roas(blendedRoas);
+      roasEl.className = 'blended-kpi-value ' + (blendedRoas >= 3 ? 'good' : blendedRoas >= 1.5 ? 'warn' : '');
+    }
+    set('b-convs', fmt.num(Math.round(totalConvs)));
+    set('b-cpa', fmt.currency(blendedCpa));
+
+    // ── ERRORS ──
+    const errArea = document.getElementById('errorArea');
+    errArea.innerHTML = errors.map(e => `<div class="error-card" style="margin-bottom:8px">⚠ ${e}</div>`).join('');
+
+    dot.className = errors.length ? 'status-dot error' : 'status-dot';
+    document.getElementById('lastUpdated').textContent = new Date(d.lastUpdated).toLocaleTimeString('en-GB');
+
+  } catch (err) {
+    dot.className = 'status-dot error';
+    document.getElementById('lastUpdated').textContent = 'Error';
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    document.getElementById('mainContent').style.display = 'block';
+    document.getElementById('errorArea').innerHTML = `<div class="error-card">⚠ Failed to load dashboard data: ${err.message}</div>`;
+  }
+}
+
+// Period selector
+document.querySelectorAll('.period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDays = parseInt(btn.dataset.days);
+    loadData();
+  });
+});
+
+// Auto-refresh every 10 minutes
+setInterval(loadData, 10 * 60 * 1000);
+
+loadData();
+</script>
+</body>
+</html>

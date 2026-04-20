@@ -1,0 +1,12 @@
+# Railway Deployment Config
+# This file is optional — Railway auto-detects Node.js apps
+
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "node server.js"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
