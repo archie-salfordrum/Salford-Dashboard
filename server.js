@@ -288,4 +288,4 @@ app.get('/api/health', (_, res) => res.json({ status: 'ok', ts: new Date().toISO
 
 app.get('*', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-app.listen(PORT, () => console.log(`Salford Dashboard running on port ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`Salford Dashboard running on port ${PORT}`));
